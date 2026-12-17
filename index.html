@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="録音">
+<meta name="theme-color" content="#111418">
+<title>録音</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #111418; --panel: #1b1f25; --line: #2c323b;
+    --text: #e8ebef; --muted: #9aa3ad; --accent: #ff4d4f; --ok: #3ecf8e; --warn: #f5a623;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px);
+    -webkit-user-select: none; user-select: none;
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 16px 0 12px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+  input[type=text] {
+    width: 100%; font-size: 17px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    -webkit-user-select: text; user-select: text;
+  }
+  input[type=range] { width: 100%; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row > * { flex: 1; }
+  .gainval { flex: 0 0 72px; text-align: right; font-variant-numeric: tabular-nums; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; color: var(--text); font-size: 15px; }
+  .check input { width: 20px; height: 20px; }
+  .timer { font-size: 44px; text-align: center; font-variant-numeric: tabular-nums; margin: 4px 0 10px; }
+  .meter { height: 14px; background: var(--bg); border-radius: 7px; overflow: hidden; border: 1px solid var(--line); }
+  .meter > div { height: 100%; width: 0%; background: var(--ok); transition: width 60ms linear; }
+  .meter.clip > div { background: var(--accent); }
+  .meterlabel { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .recbtn {
+    display: block; width: 96px; height: 96px; margin: 18px auto 4px; border-radius: 50%;
+    border: 4px solid var(--text); background: transparent; position: relative; cursor: pointer;
+  }
+  .recbtn::after {
+    content: ""; position: absolute; inset: 10px; border-radius: 50%; background: var(--accent);
+    transition: all 150ms ease;
+  }
+  .recbtn.on::after { inset: 26px; border-radius: 8px; }
+  .hint { color: var(--muted); font-size: 13px; text-align: center; }
+  .msg { color: var(--warn); font-size: 14px; margin-top: 8px; white-space: pre-wrap; }
+  .msg:empty { display: none; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { border-top: 1px solid var(--line); padding: 12px 0; }
+  li:first-child { border-top: none; }
+  .name { font-weight: 600; word-break: break-all; }
+  .meta { color: var(--muted); font-size: 13px; }
+  audio { width: 100%; margin-top: 8px; }
+  .actions { display: flex; gap: 8px; margin-top: 8px; }
+  button.small {
+    flex: 1; font-size: 15px; padding: 9px 6px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+  }
+  button.small.primary { background: #2563eb; border-color: #2563eb; }
+  button.small.danger { color: var(--accent); }
+  .empty { color: var(--muted); font-size: 14px; }
+  details { color: var(--muted); font-size: 14px; }
+  details p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>録音</h1>
+
+  <section class="panel">
+    <label for="name">ファイル名（.m4a は自動でつきます）</label>
+    <input id="name" type="text" autocomplete="off" spellcheck="false">
+  </section>
+
+  <section class="panel">
+    <label for="gain">感度（増幅）</label>
+    <div class="row">
+      <input id="gain" type="range" min="0" max="24" step="1" value="6">
+      <span class="gainval" id="gainval">+6 dB</span>
+    </div>
+    <label class="check"><input id="limiter" type="checkbox" checked>割れ防止（大きい音を抑える）</label>
+    <label class="check"><input id="raw" type="checkbox" checked>声の加工をオフ（雑音除去・自動音量を切る）</label>
+  </section>
+
+  <section class="panel">
+    <div class="timer" id="timer">00:00</div>
+    <div class="meter" id="meter"><div></div></div>
+    <div class="meterlabel"><span>音量</span><span id="peak">-∞ dB</span></div>
+    <button class="recbtn" id="rec" aria-label="録音"></button>
+    <div class="hint" id="hint">タップで録音開始</div>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section class="panel">
+    <label>録音したもの（このiPhoneの中に保存）</label>
+    <ul id="list"></ul>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>使い方と注意</summary>
+      <p>録音中は画面をつけたまま、このアプリを前に出しておいてください。ほかのアプリに切り替えたり画面をロックしたりすると、iPhoneの仕組みで録音が止まります。</p>
+      <p>録音は1秒ごとにこのiPhoneの中へ予備保存しています。途中でアプリが閉じても、次に開いたときに取り戻せます。</p>
+      <p>「共有」から「"ファイル"に保存」を選び、Google ドライブの録音フォルダを選ぶとPCに届きます。</p>
+      <p>感度を上げると小さい声が大きくなりますが、雑音も同じだけ大きくなります。</p>
+    </details>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
