@@ -1,5 +1,5 @@
 // 電波がなくても開けるように、アプリ本体だけをiPhoneに置いておく
-const CACHE = 'rec-app-v1';
+const CACHE = 'rec-app-v2';
 const FILES = ['./', './index.html', './app.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
